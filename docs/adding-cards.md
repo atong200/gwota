@@ -47,10 +47,13 @@ A card file must sit in the folder of its faction.
 |---|---|---|
 | `rows` | yes | `melee`, `ranged`, `siege`. With more than one row (agile), the player chooses. |
 | `strength` | yes | 0 or more. |
-| `hero` | no | A hero is immune to weather, horns, morale, scorch, decoy and medic. |
+| `hero` | no | A hero is not affected by special cards or abilities: weather, horns, morale, scorch, decoy and medic. Its own abilities still work. |
 | `abilities` | no | See below. |
-| `musterGroup` | with `muster` | Cards sharing a group are pulled from the deck together. A group can hold one card id (its copies muster each other, e.g. `sapling`) or several ids. |
+| `musterGroup` | with `muster` | Cards sharing a group are pulled from the deck together. A group can hold one card id (its copies muster each other, e.g. `kobold`) or several ids. |
 | `concord` | with `concord` | Number of cards each player draws (1 or more). |
+| `summons` | with `summon` | Id of the non-hero unit pulled from the deck (e.g. `plague_ward`). |
+| `wrath` | with `thundergods_wrath` | Strength threshold (1 or more): non-hero units at or below it are destroyed. |
+| `cull` | no, with `cull` | Strength limit (1 or more): the weakest enemy unit(s) are destroyed only if at or below it. Without it, cull always destroys the weakest. |
 | `description` | no | Flavour or rules text shown on the card. |
 
 Unit abilities:
@@ -65,6 +68,16 @@ Unit abilities:
 | `horn` | Doubles every other unit in its row. Does not stack with a horn special. |
 | `scorch` | Destroys the strongest non-hero unit(s) on the whole board, both sides and all ties, like the `scorch` special (the unit itself included). |
 | `concord` | You draw `concord` cards, then your opponent draws as many (each only what is left in their deck, up to the hand limit). |
+| `summon` | Plays every copy of the `summons` card from your deck, each on its own row. |
+| `thundergods_wrath` | Destroys every non-hero unit whose current strength is `wrath` or less, on both sides (Zeus). |
+| `duplicate` | Plays a copy of itself in the same row. The copy does not trigger abilities as it enters play, so it never copies itself, and it is discarded at round end like any unit. |
+| `cull` | Destroys the weakest non-hero unit(s) on your opponent's side (all ties), if their strength is `cull` or less when set. |
+| `turncoat` | At the end of each round, moves to the same row on the other side instead of being discarded, and changes owner. Only the unit moves: its abilities do not trigger again. A spy turncoat also switches. Abyss never keeps a turncoat. |
+| `spell_steal` | Takes the top card of the opponent's deck into its player's hand (only that player sees which card). The card changes owner for the rest of the match: it goes to the thief's discard pile and their medics can revive it. Nothing happens if the opponent's deck is empty or the hand is full. Shown with the sparkles (special) icon. |
+
+A unit revived by a medic triggers its abilities again, as in Gwent (heroes cannot be revived).
+
+Ability icons are automatic: a card shows one icon per ability under its strength, and a special card shows its effect icon. Abilities without an icon of their own (`summon`, `duplicate`, `thundergods_wrath`, `spell_steal`) share the "special ability" sparkles icon, telling players to read the card details. To give an ability its own icon, map it in `CardGlyphs` (`src/Gwota.Core/Presentation`) and draw the glyph in `Icons` (`game/scripts/Ui`), within its safe circle (radius 9.5 in the 24x24 view box, `Icons.GlyphSafeRadius`): the smoke test fails on a glyph drawn outside it (medic excepted, its ring is the backdrop's edge).
 
 ### Special
 
@@ -89,7 +102,7 @@ Unit abilities:
 | `weather` | Sets non-hero units in the given rows (both sides) to 1. | **required** |
 | `clear_weather` | Removes all weather. | no |
 
-A special card cannot have `strength`, `hero`, `abilities`, `musterGroup` or `concord`.
+A special card cannot have `strength`, `hero`, `abilities`, `musterGroup`, `concord`, `summons`, `wrath` or `cull`.
 
 ## Leaders
 
@@ -147,10 +160,10 @@ Art is optional. A card without art shows a placeholder. To add art, drop an ima
 - card art: `game/assets/cards/<faction>/<id>.png` (or `.webp` / `.jpg`), e.g. `game/assets/cards/realms/sven.png`
 - leader art: `game/assets/leaders/<id>.png` (or `.webp` / `.jpg`)
 
-A non-hero card can have up to three images, so its copies look different: `<id>.png`, `<id>_2.png`, `<id>_3.png` (e.g. `dire_creep.png` and `dire_creep_2.png`). The copies in a deck cycle through the images: with 1 image all copies share it, with 2 the third copy reuses the first, with 3 each copy has its own. The deck builder and card book show the first image. Heroes have a single image.
+A non-hero card can have up to three images, so its copies look different: `<id>.png`, `<id>_2.png`, `<id>_3.png` (e.g. `dire_creep.png` and `dire_creep_2.png`). The copies in a deck cycle through the images: with 1 image all copies share it, with 2 the third copy reuses the first, with 3 each copy has its own. The card book shows the image of the next copy to add. Heroes have a single image, except a `duplicate` hero: its copy shows `<id>_2.png` (e.g. `arc_warden_2.png`).
 - card back (picked per deck in the deck builder): `game/assets/card_backs/<back-id>.png` (or `.webp` / `.jpg`); see [its README](../game/assets/card_backs/README.md)
 
-Use a 3:4 portrait image, ideally 768x1024 (every card face, leaders included, has that ratio, so it fills the card with no cropping). Keep the important part away from the top-left corner (strength medallion), the bottom-right corner (row icon) and the bottom ~15% (name banner). The frame color comes from the faction, and heroes get a gold border, so the art itself needs no frame. Open the Godot editor once (or run `--import`) so the image gets imported. Use a lower-case extension: the smoke test (`-- --smoke`, also run on release builds) fails on card art in the wrong faction folder, named after no card id, a second image for a hero, or a variant with a gap (`_3` without `_2`, or `_2` without the base image).
+Use a 3:4 portrait image, ideally 768x1024 (every card face, leaders included, has that ratio, so it fills the card with no cropping). Keep the important part away from the top-left corner (strength medallion), the bottom-right corner (row icon) and the bottom ~15% (name banner). The frame color comes from the faction, and heroes get a gold border, so the art itself needs no frame. Open the Godot editor once (or run `--import`) so the image gets imported; it is imported with mipmaps automatically (project default), which keeps it smooth at card size (a unit test checks every image's `.import` file). Use a lower-case extension: the smoke test (`-- --smoke`, also run on release builds) fails on card art in the wrong faction folder, named after no card id, a second image for a hero without `duplicate`, or a variant with a gap (`_3` without `_2`, or `_2` without the base image).
 
 ## Validation
 
