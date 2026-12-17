@@ -1,0 +1,15 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "hungry_wildling",
+  "name": "Hungry Wildling",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "melee"
+  ],
+  "strength": 3,
+  "abilities": [
+    "muster"
+  ],
+  "musterGroup": "hungry_wildling"
+}

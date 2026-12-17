@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "rubick",
+  "name": "Rubick",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "ranged"
+  ],
+  "strength": 3,
+  "hero": true,
+  "abilities": [
+    "spell_steal"
+  ],
+  "description": "This field is truly full of wonders."
+}

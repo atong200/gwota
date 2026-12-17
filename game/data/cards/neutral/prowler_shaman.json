@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "prowler_shaman",
+  "name": "Prowler Shaman",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "ranged"
+  ],
+  "strength": 6
+}

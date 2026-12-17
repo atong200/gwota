@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "flag_bearer_creep",
+  "name": "Flag Bearer Creep",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "melee"
+  ],
+  "strength": 3,
+  "abilities": [
+    "morale_boost"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "prowler_vanguard",
+  "name": "Prowler Vanguard",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "melee"
+  ],
+  "strength": 5
+}

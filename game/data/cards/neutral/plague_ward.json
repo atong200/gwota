@@ -1,0 +1,12 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "plague_ward",
+  "name": "Plague Ward",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "ranged"
+  ],
+  "strength": 2,
+  "description": "A plague on our foes."
+}

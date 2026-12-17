@@ -1,0 +1,15 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "kobold_soldier",
+  "name": "Kobold Soldier",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "melee"
+  ],
+  "strength": 2,
+  "abilities": [
+    "muster"
+  ],
+  "musterGroup": "kobold_soldier"
+}

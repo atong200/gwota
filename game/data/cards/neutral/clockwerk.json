@@ -1,0 +1,13 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "clockwerk",
+  "name": "Clockwerk",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "siege"
+  ],
+  "strength": 6,
+  "hero": true,
+  "description": "Do it with flare!"
+}

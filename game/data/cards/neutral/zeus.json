@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "zeus",
+  "name": "Zeus",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "ranged"
+  ],
+  "strength": 3,
+  "hero": true,
+  "abilities": [
+    "thundergods_wrath"
+  ],
+  "wrath": 2,
+  "description": "Wait for it."
+}

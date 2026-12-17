@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "arc_warden",
+  "name": "Arc Warden",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "ranged"
+  ],
+  "strength": 4,
+  "hero": true,
+  "abilities": [
+    "duplicate"
+  ],
+  "description": "Zet is the Self, and the Self is Zet."
+}

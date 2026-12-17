@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "venomancer",
+  "name": "Venomancer",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "ranged"
+  ],
+  "strength": 4,
+  "hero": true,
+  "abilities": [
+    "summon"
+  ],
+  "summons": "plague_ward",
+  "description": "Deadly to the touch."
+}

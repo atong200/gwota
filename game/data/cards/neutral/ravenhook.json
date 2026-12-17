@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "ravenhook",
+  "name": "Ravenhook",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "melee"
+  ],
+  "strength": 4,
+  "abilities": [
+    "turncoat"
+  ]
+}

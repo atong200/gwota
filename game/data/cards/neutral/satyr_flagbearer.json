@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "satyr_flagbearer",
+  "name": "Satyr Flagbearer",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "melee"
+  ],
+  "strength": 3,
+  "abilities": [
+    "morale_boost"
+  ]
+}

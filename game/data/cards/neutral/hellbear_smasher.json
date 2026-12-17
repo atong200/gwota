@@ -2,12 +2,12 @@
   "$schema": "../../schema/card.schema.json",
   "id": "hellbear_smasher",
   "name": "Hellbear Smasher",
-  "faction": "abyss",
+  "faction": "neutral",
   "kind": "unit",
   "rows": [
-    "melee"
+    "siege"
   ],
-  "strength": 4,
+  "strength": 3,
   "abilities": [
     "tight_bond"
   ],

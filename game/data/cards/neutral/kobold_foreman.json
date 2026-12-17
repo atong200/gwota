@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "kobold_foreman",
+  "name": "Kobold Foreman",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "siege"
+  ],
+  "strength": 1,
+  "abilities": [
+    "morale_boost"
+  ]
+}

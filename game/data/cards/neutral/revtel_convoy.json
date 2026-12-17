@@ -1,0 +1,15 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "revtel_convoy",
+  "name": "Revtel Convoy",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "siege"
+  ],
+  "strength": 4,
+  "abilities": [
+    "concord"
+  ],
+  "concord": 1
+}

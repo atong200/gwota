@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "hellbear",
+  "name": "Hellbear",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "siege"
+  ],
+  "strength": 2,
+  "abilities": [
+    "tight_bond"
+  ]
+}

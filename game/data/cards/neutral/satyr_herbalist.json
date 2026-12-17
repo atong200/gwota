@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "satyr_herbalist",
+  "name": "Satyr Herbalist",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "ranged"
+  ],
+  "strength": 1,
+  "abilities": [
+    "medic"
+  ]
+}

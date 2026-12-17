@@ -1,0 +1,13 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "sister_of_the_veil",
+  "name": "Sister of the Veil",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "melee",
+    "ranged"
+  ],
+  "strength": 5,
+  "description": "The Sisters of the Veil honor your death."
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "storm_spirit",
+  "name": "Storm Spirit",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "ranged"
+  ],
+  "strength": 7,
+  "hero": true,
+  "description": "Zip zap! Whoa, what'd I miss?"
+}

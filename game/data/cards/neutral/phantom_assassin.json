@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "phantom_assassin",
+  "name": "Phantom Assassin",
+  "faction": "neutral",
+  "kind": "unit",
+  "rows": [
+    "melee",
+    "ranged"
+  ],
+  "strength": 5,
+  "hero": true,
+  "abilities": [
+    "cull"
+  ],
+  "description": "Where falls my shadow, fells my blade. Assassination is nature's way."
+}
