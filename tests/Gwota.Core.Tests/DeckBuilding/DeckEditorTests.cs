@@ -25,6 +25,67 @@ public class DeckEditorTests
     }
 
     [Fact]
+    public void Next_copy_follows_the_copies_already_in_the_deck_and_stays_on_the_last_one_when_full()
+    {
+        var editor = Editor();
+        var card = Data.Cards["realms_2"];
+        var max = editor.MaxCopies(card);
+
+        editor.NextCopy(card).ShouldBe(0);
+        editor.TryAdd(card.Id);
+        editor.NextCopy(card).ShouldBe(1);
+        while (editor.TryAdd(card.Id))
+        {
+        }
+
+        editor.CountOf(card.Id).ShouldBe(max);
+        editor.NextCopy(card).ShouldBe(max - 1);
+        editor.Remove(card.Id);
+        editor.NextCopy(card).ShouldBe(max - 1);
+        editor.Remove(card.Id);
+        editor.NextCopy(card).ShouldBe(max - 2);
+    }
+
+    [Fact]
+    public void A_unique_card_always_shows_its_only_copy()
+    {
+        var editor = Editor();
+        var hero = Data.Cards["realms_hero"];
+
+        editor.NextCopy(hero).ShouldBe(0);
+        editor.TryAdd(hero.Id).ShouldBeTrue();
+        editor.NextCopy(hero).ShouldBe(0);
+    }
+
+    [Fact]
+    public void Last_copy_is_the_one_removed_next_and_none_when_the_deck_holds_no_copy()
+    {
+        var editor = Editor();
+        var card = Data.Cards["realms_2"];
+
+        editor.LastCopy(card).ShouldBeNull();
+        editor.TryAdd(card.Id);
+        editor.LastCopy(card).ShouldBe(0);
+        editor.TryAdd(card.Id);
+        editor.LastCopy(card).ShouldBe(1);
+
+        var removed = editor.LastCopy(card)!.Value;
+        editor.Remove(card.Id);
+        editor.NextCopy(card).ShouldBe(removed);
+        editor.LastCopy(card).ShouldBe(0);
+        editor.Remove(card.Id);
+        editor.LastCopy(card).ShouldBeNull();
+    }
+
+    [Fact]
+    public void Last_copy_stays_within_the_allowed_copies_of_an_over_full_loaded_deck()
+    {
+        var editor = Editor(DeckBuildingData.EmptyDeck() with { Cards = [new DeckEntry("realms_hero", 3)] });
+
+        editor.LastCopy(Data.Cards["realms_hero"]).ShouldBe(0);
+    }
+
+    [Fact]
     public void The_card_back_starts_from_the_deck_and_changes_with_set_card_back()
     {
         var editor = Editor(DeckBuildingData.EmptyDeck() with { CardBackId = "aegis" });
@@ -220,7 +281,7 @@ public class DeckEditorTests
 
         editor.Lines.Select(l => l.Card.Id).ShouldBe(["neutral_agile", "realms_3", "realms_1", "neutral_1", "realms_hero", "horn"]);
         editor.Lines.Select(l => l.Group).ShouldBe(
-            [BookFilter.Melee, BookFilter.Melee, BookFilter.Melee, BookFilter.Ranged, BookFilter.Siege, BookFilter.Special]);
+            [DeckGroup.Melee, DeckGroup.Melee, DeckGroup.Melee, DeckGroup.Ranged, DeckGroup.Siege, DeckGroup.Special]);
     }
 
     [Theory]

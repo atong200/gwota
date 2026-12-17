@@ -1,25 +1,33 @@
 namespace Gwota.Core.DeckBuilding;
 
-/// <summary>Narrows the book to one combat row (agile cards appear under each of their rows) or to specials.</summary>
+/// <summary>Narrows the units chapter to one combat row (agile cards appear under each of their rows).</summary>
 public enum BookFilter
 {
     All,
     Melee,
     Ranged,
     Siege,
-    Special,
+}
+
+/// <summary>A chapter of a faction tab; each one starts on a new page, in this order.</summary>
+public enum BookSection
+{
+    Units,
+    Specials,
 }
 
 /// <summary>
-/// The deck builder's paged collection: one tab per faction, a row filter and fixed-size pages (back to page one on change).
-/// Order: heroes, then other units, each strongest first, then specials; ties by name.
+/// The deck builder's paged collection: one tab per faction, split into chapters (<see cref="BookSection"/>) paged
+/// continuously; an empty chapter still has one page. The row filter applies to units only. Changing tab or filter
+/// goes back to page one. Order within a chapter: heroes, then other units, each strongest first; ties by name.
 /// </summary>
 public sealed class CardBook
 {
     public const int DefaultPageSize = 10;
 
     private readonly List<CardDefinition> _cards;
-    private List<CardDefinition> _visible = [];
+    private readonly Dictionary<BookSection, List<CardDefinition>> _sections = [];
+    private readonly Dictionary<BookSection, int> _sectionStarts = [];
     private Faction _tab;
     private BookFilter _filter;
 
@@ -38,8 +46,7 @@ public sealed class CardBook
         _tab = Tabs[0];
         _cards = cards
             .Where(c => Tabs.Contains(c.Faction))
-            .OrderBy(c => c.IsSpecial)
-            .ThenByDescending(c => c.IsHero)
+            .OrderByDescending(c => c.IsHero)
             .ThenByDescending(c => c.IsUnit ? c.Strength : 0)
             .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(c => c.Id, StringComparer.Ordinal)
@@ -92,24 +99,39 @@ public sealed class CardBook
         }
     }
 
-    /// <summary>Zero-based index of the current page, always within <c>[0, PageCount - 1]</c>.</summary>
+    /// <summary>Zero-based index of the current page across every chapter, always within <c>[0, PageCount - 1]</c>.</summary>
     public int Page { get; private set; }
 
-    /// <summary>Number of pages for the current tab and filter (at least one, possibly empty).</summary>
-    public int PageCount => Math.Max(1, (_visible.Count + PageSize - 1) / PageSize);
+    /// <summary>Number of pages of the current tab, every chapter included (each chapter has at least one page).</summary>
+    public int PageCount { get; private set; }
 
-    /// <summary>Every card matching the current tab and filter, in book order.</summary>
-    public IReadOnlyList<CardDefinition> Matching => _visible;
+    /// <summary>The chapter the current page belongs to.</summary>
+    public BookSection Section => SectionAt(Page);
 
-    public IReadOnlyList<CardDefinition> CurrentPage => _visible.Skip(Page * PageSize).Take(PageSize).ToList();
+    /// <summary>Every card of the current tab matching the filter, chapter by chapter, in book order.</summary>
+    public IReadOnlyList<CardDefinition> Matching => Sections.SelectMany(s => _sections[s]).ToList();
+
+    public IReadOnlyList<CardDefinition> CurrentPage =>
+        _sections[Section].Skip((Page - _sectionStarts[Section]) * PageSize).Take(PageSize).ToList();
 
     public bool HasPreviousPage => Page > 0;
 
     public bool HasNextPage => Page < PageCount - 1;
 
+    private static IReadOnlyList<BookSection> Sections { get; } = Enum.GetValues<BookSection>();
+
+    /// <summary>The cards <paramref name="section"/> shows for the current tab and filter.</summary>
+    public IReadOnlyList<CardDefinition> CardsIn(BookSection section) => _sections[section];
+
+    /// <summary>Index of the first page of <paramref name="section"/>.</summary>
+    public int FirstPageOf(BookSection section) => _sectionStarts[section];
+
     public bool NextPage() => GoTo(Page + 1);
 
     public bool PreviousPage() => GoTo(Page - 1);
+
+    /// <summary>Jumps to the first page of <paramref name="section"/>; false if already there.</summary>
+    public bool OpenSection(BookSection section) => GoTo(FirstPageOf(section));
 
     /// <summary>Moves to <paramref name="page"/> if it exists; returns false (and stays put) otherwise.</summary>
     public bool GoTo(int page)
@@ -123,23 +145,40 @@ public sealed class CardBook
         return true;
     }
 
+    public static BookSection SectionOf(CardDefinition card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        return card.IsUnit ? BookSection.Units : BookSection.Specials;
+    }
+
+    /// <summary>Whether a unit belongs under <paramref name="filter"/>; specials are never filtered.</summary>
     public static bool Matches(CardDefinition card, BookFilter filter)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return filter switch
+        return !card.IsUnit || filter switch
         {
             BookFilter.All => true,
-            BookFilter.Special => card.IsSpecial,
-            BookFilter.Melee => card.IsUnit && card.Rows.Contains(RowType.Melee),
-            BookFilter.Ranged => card.IsUnit && card.Rows.Contains(RowType.Ranged),
-            BookFilter.Siege => card.IsUnit && card.Rows.Contains(RowType.Siege),
+            BookFilter.Melee => card.Rows.Contains(RowType.Melee),
+            BookFilter.Ranged => card.Rows.Contains(RowType.Ranged),
+            BookFilter.Siege => card.Rows.Contains(RowType.Siege),
             _ => throw new ArgumentOutOfRangeException(nameof(filter), filter, null),
         };
     }
 
+    private BookSection SectionAt(int page) => Sections.Last(s => _sectionStarts[s] <= page);
+
     private void Refresh()
     {
-        _visible = _cards.Where(c => c.Faction == _tab && Matches(c, _filter)).ToList();
+        var start = 0;
+        foreach (var section in Sections)
+        {
+            var cards = _cards.Where(c => c.Faction == _tab && SectionOf(c) == section && Matches(c, _filter)).ToList();
+            _sections[section] = cards;
+            _sectionStarts[section] = start;
+            start += Math.Max(1, (cards.Count + PageSize - 1) / PageSize);
+        }
+
+        PageCount = start;
         Page = 0;
     }
 }

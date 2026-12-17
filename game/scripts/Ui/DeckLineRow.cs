@@ -27,7 +27,7 @@ public sealed partial class DeckLineRow : Button
 
         Control strength = definition.IsUnit
             ? Widgets.Label(definition.Strength.ToString(System.Globalization.CultureInfo.InvariantCulture), 0, nameColor, HorizontalAlignment.Center).WithDisplayFont(16)
-            : Icons.Rect(Icons.SpecialIcon, 14, Palette.Muted);
+            : Icons.Rect(Icons.ForSpecial(definition), 16, Palette.Muted);
         strength.CustomMinimumSize = new Vector2(28, 0);
 
         var name = Widgets.Label(definition.Name, 17, nameColor);

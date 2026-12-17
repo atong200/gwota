@@ -1,14 +1,19 @@
 using Godot;
 using Gwota.Core.Cards;
 using Gwota.Core.Presentation;
+using Gwota.Game.Infrastructure;
 
 namespace Gwota.Game.Ui;
 
-/// <summary>What a book slot shows: copies on offer, and whether clicking can add one right now.</summary>
-public readonly record struct SlotState(int Copies, bool CanAdd);
+/// <summary>
+/// What a book slot shows: copies on offer, whether clicking can add one right now, and which copy is on top
+/// (its art variant; see <see cref="Gwota.Core.DeckBuilding.DeckEditor.NextCopy"/>).
+/// </summary>
+public readonly record struct SlotState(int Copies, bool CanAdd, int TopCopy = 0);
 
 /// <summary>
-/// One card of the deck builder's book, on a stack of outlines (one per extra copy, up to two) above an "xN" counter.
+/// One card of the deck builder's book, on a stack of copies behind it (one per extra copy, up to two, showing just their art,
+/// each copy its own variant) above an "xN" counter.
 /// With no copy left it is an empty bordered spot showing the name; hovering shows the card preview.
 /// </summary>
 public sealed partial class BookSlot : Control
@@ -19,8 +24,11 @@ public sealed partial class BookSlot : Control
     private readonly CardInstance _card;
     private readonly BookGrid _grid;
     private readonly PanelContainer[] _outlines = new PanelContainer[MaxOutlines];
+    private readonly TextureRect[] _outlineArts = new TextureRect[MaxOutlines];
+    private readonly int[] _outlineCopies = new int[MaxOutlines];
     private readonly PanelContainer _empty;
     private readonly Label _count;
+    private int _holds;
 
     public BookSlot(CardInstance card, BookGrid grid)
     {
@@ -36,7 +44,9 @@ public sealed partial class BookSlot : Control
         // Deepest copy first, so nearer copies draw over it.
         for (var i = MaxOutlines - 1; i >= 0; i--)
         {
-            var outline = Widgets.Panel(new Control(), Widgets.Box(Palette.ForFaction(card.Definition.Faction).Darkened(0.5f), new Color(rarity, 0.7f), 1, radius: radius, margin: 0));
+            _outlineArts[i] = CardFace.ArtImage(null, radius - 1);
+            _outlineCopies[i] = -1;
+            var outline = Widgets.Panel(_outlineArts[i], Widgets.Box(Palette.ForFaction(card.Definition.Faction).Darkened(0.5f), new Color(rarity, 0.7f), 1, radius: radius, margin: 1));
             outline.MouseFilter = MouseFilterEnum.Ignore;
             outline.Position = CardPosition + new Vector2(grid.StackOffset * (i + 1), -grid.StackOffset * (i + 1));
             outline.Size = cardSize;
@@ -68,6 +78,21 @@ public sealed partial class BookSlot : Control
 
     public SlotState State { get; private set; }
 
+    /// <summary>
+    /// While a removed copy flies back here the slot keeps showing its old state (<see cref="BookView.RefreshSlots"/> skips it),
+    /// so the copy does not appear in the slot before it lands.
+    /// </summary>
+    public bool IsHeld => _holds > 0;
+
+    public void Hold() => _holds++;
+
+    /// <summary>Ends one hold; true when no other copy is still on its way.</summary>
+    public bool Release()
+    {
+        _holds = Math.Max(0, _holds - 1);
+        return _holds == 0;
+    }
+
     /// <summary>The card sits low-left; the stack peeks out above and to the right.</summary>
     private Vector2 CardPosition => new(0, 2 * _grid.StackOffset);
 
@@ -75,11 +100,17 @@ public sealed partial class BookSlot : Control
     {
         State = state;
         var copies = Math.Max(0, state.Copies);
+        var topCopy = Math.Max(0, state.TopCopy);
         for (var i = 0; i < MaxOutlines; i++)
         {
             _outlines[i].Visible = copies > i + 1;
+            if (_outlines[i].Visible)
+            {
+                ShowOutlineCopy(i, topCopy + i + 1);
+            }
         }
 
+        View.ShowCopy(topCopy);
         View.Visible = copies > 0;
         View.Modulate = state.CanAdd || copies == 0 ? Colors.White : new Color(1, 1, 1, DimmedAlpha);
         _empty.Visible = copies == 0;
@@ -88,6 +119,18 @@ public sealed partial class BookSlot : Control
     }
 
     public override void _ExitTree() => CardPreview.Find(this)?.HideFor(this);
+
+    /// <summary>The art of the copy behind the card (the plain outline while the card has no art).</summary>
+    private void ShowOutlineCopy(int outline, int copy)
+    {
+        if (_outlineCopies[outline] == copy)
+        {
+            return;
+        }
+
+        _outlineCopies[outline] = copy;
+        _outlineArts[outline].Texture = CardArt.ForCard(_card with { Copy = copy });
+    }
 
     private PanelContainer CreateEmpty(string name, Vector2 size, int radius)
     {

@@ -18,13 +18,67 @@ public class CardBookTests
     }
 
     [Fact]
-    public void Neutral_tab_lists_units_before_specials()
+    public void Units_and_specials_are_separate_chapters_each_starting_on_a_new_page()
     {
         var book = Book();
 
         book.Tab = Faction.Neutral;
 
-        book.CurrentPage.Select(c => c.Id).ShouldBe(["neutral_agile", "neutral_2", "neutral_1", "horn", "scorch"]);
+        book.PageCount.ShouldBe(2);
+        book.Section.ShouldBe(BookSection.Units);
+        book.CurrentPage.Select(c => c.Id).ShouldBe(["neutral_agile", "neutral_2", "neutral_1"]);
+        book.NextPage().ShouldBeTrue();
+        book.Section.ShouldBe(BookSection.Specials);
+        book.CurrentPage.Select(c => c.Id).ShouldBe(["horn", "scorch"]);
+        book.Matching.Select(c => c.Id).ShouldBe(["neutral_agile", "neutral_2", "neutral_1", "horn", "scorch"]);
+    }
+
+    [Fact]
+    public void Paging_runs_from_the_last_unit_page_into_the_specials_and_back()
+    {
+        var book = Book(realmsUnits: 10, pageSize: 4);
+        book.Tab = Faction.Neutral;
+        book.Tab = Faction.Realms;
+
+        book.FirstPageOf(BookSection.Units).ShouldBe(0);
+        book.FirstPageOf(BookSection.Specials).ShouldBe(3);
+        book.GoTo(2).ShouldBeTrue();
+        book.Section.ShouldBe(BookSection.Units);
+        book.CurrentPage.Count.ShouldBe(3);
+
+        book.NextPage().ShouldBeTrue();
+        book.Section.ShouldBe(BookSection.Specials);
+        book.HasNextPage.ShouldBeFalse();
+        book.PreviousPage().ShouldBeTrue();
+        book.Page.ShouldBe(2);
+        book.Section.ShouldBe(BookSection.Units);
+    }
+
+    [Fact]
+    public void An_empty_chapter_still_has_one_empty_page()
+    {
+        var book = Book();
+
+        book.CardsIn(BookSection.Specials).ShouldBeEmpty();
+        book.PageCount.ShouldBe(2);
+        book.OpenSection(BookSection.Specials).ShouldBeTrue();
+
+        book.Page.ShouldBe(1);
+        book.Section.ShouldBe(BookSection.Specials);
+        book.CurrentPage.ShouldBeEmpty();
+        book.NextPage().ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Opening_a_chapter_jumps_to_its_first_page_and_reports_when_already_there()
+    {
+        var book = Book(realmsUnits: 10, pageSize: 4);
+        book.Tab = Faction.Neutral;
+
+        book.OpenSection(BookSection.Specials).ShouldBeTrue();
+        book.OpenSection(BookSection.Specials).ShouldBeFalse();
+        book.OpenSection(BookSection.Units).ShouldBeTrue();
+        book.Page.ShouldBe(0);
     }
 
     [Fact]
@@ -41,15 +95,32 @@ public class CardBookTests
     [InlineData(BookFilter.Melee, new[] { "neutral_agile" })]
     [InlineData(BookFilter.Ranged, new[] { "neutral_2", "neutral_1" })]
     [InlineData(BookFilter.Siege, new[] { "neutral_agile" })]
-    [InlineData(BookFilter.Special, new[] { "horn", "scorch" })]
-    public void Filters_narrow_to_a_row_and_agile_cards_show_under_each_of_their_rows(BookFilter filter, string[] expected)
+    [InlineData(BookFilter.All, new[] { "neutral_agile", "neutral_2", "neutral_1" })]
+    public void Filters_narrow_units_to_a_row_and_agile_cards_show_under_each_of_their_rows(BookFilter filter, string[] expected)
     {
         var book = Book();
         book.Tab = Faction.Neutral;
 
         book.Filter = filter;
 
-        book.Matching.Select(c => c.Id).ShouldBe(expected);
+        book.CardsIn(BookSection.Units).Select(c => c.Id).ShouldBe(expected);
+        book.CardsIn(BookSection.Specials).Select(c => c.Id).ShouldBe(["horn", "scorch"]);
+    }
+
+    [Theory]
+    [InlineData(BookFilter.Melee)]
+    [InlineData(BookFilter.Ranged)]
+    [InlineData(BookFilter.Siege)]
+    public void Specials_match_every_filter(BookFilter filter) =>
+        CardBook.Matches(DeckBuildingData.Create().Cards["horn"], filter).ShouldBeTrue();
+
+    [Fact]
+    public void Section_of_a_card_is_units_or_specials()
+    {
+        var cards = DeckBuildingData.Create().Cards;
+
+        CardBook.SectionOf(cards["neutral_1"]).ShouldBe(BookSection.Units);
+        CardBook.SectionOf(cards["scorch"]).ShouldBe(BookSection.Specials);
     }
 
     [Fact]
@@ -57,15 +128,16 @@ public class CardBookTests
     {
         var book = Book(realmsUnits: 10);
 
-        book.PageCount.ShouldBe(2);
+        book.PageCount.ShouldBe(3);
         book.CurrentPage.Count.ShouldBe(10);
         book.HasPreviousPage.ShouldBeFalse();
         book.NextPage().ShouldBeTrue();
         book.Page.ShouldBe(1);
         book.CurrentPage.Count.ShouldBe(1);
+        book.NextPage().ShouldBeTrue();
         book.HasNextPage.ShouldBeFalse();
         book.NextPage().ShouldBeFalse();
-        book.Page.ShouldBe(1);
+        book.Page.ShouldBe(2);
     }
 
     [Fact]
@@ -83,13 +155,14 @@ public class CardBookTests
     }
 
     [Fact]
-    public void An_empty_selection_still_has_one_empty_page()
+    public void A_filter_matching_no_unit_still_leaves_one_empty_unit_page()
     {
         var book = Book();
 
-        book.Filter = BookFilter.Special;
+        book.Filter = BookFilter.Ranged;
 
-        book.PageCount.ShouldBe(1);
+        book.CardsIn(BookSection.Units).ShouldBeEmpty();
+        book.PageCount.ShouldBe(2);
         book.CurrentPage.ShouldBeEmpty();
         book.PreviousPage().ShouldBeFalse();
     }

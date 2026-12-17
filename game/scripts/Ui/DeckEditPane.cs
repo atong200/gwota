@@ -70,6 +70,9 @@ public sealed partial class DeckEditPane : VBoxContainer
     /// <summary>Copies left the deck: the book's counters must be refreshed.</summary>
     public event Action? CardsChanged;
 
+    /// <summary>A copy starts leaving through this line (raised on click, before it fades; the screen flies it back to the book).</summary>
+    public event Action<DeckLineRow>? CardLeaving;
+
     public DeckEditor Editor { get; }
 
     /// <summary>The deck's lines (the add animation scrolls them and aims at a row).</summary>
@@ -190,18 +193,18 @@ public sealed partial class DeckEditPane : VBoxContainer
         }
     }
 
-    private static HBoxContainer GroupHeader(BookFilter group, int count)
+    private static HBoxContainer GroupHeader(DeckGroup group, int count)
     {
         var icon = group switch
         {
-            BookFilter.Melee => Icons.ForRow(RowType.Melee),
-            BookFilter.Ranged => Icons.ForRow(RowType.Ranged),
-            BookFilter.Siege => Icons.ForRow(RowType.Siege),
+            DeckGroup.Melee => Icons.ForRow(RowType.Melee),
+            DeckGroup.Ranged => Icons.ForRow(RowType.Ranged),
+            DeckGroup.Siege => Icons.ForRow(RowType.Siege),
             _ => Icons.SpecialIcon,
         };
         var header = new HBoxContainer().WithGap(8);
         header.AddChild(Icons.Rect(icon, 18, Palette.Muted));
-        header.AddChild(Widgets.Label(group == BookFilter.Special ? "Special" : group.ToString(), 0, Palette.Muted).AsDisplay(16));
+        header.AddChild(Widgets.Label(group.ToString(), 0, Palette.Muted).AsDisplay(16));
         header.AddChild(Widgets.Label($"({count})", 16, Palette.Muted));
         return header;
     }
@@ -223,6 +226,7 @@ public sealed partial class DeckEditPane : VBoxContainer
         }
 
         row.IsLeaving = true;
+        CardLeaving?.Invoke(row);
         var fading = row.Line.Count > 1 ? (CanvasItem)row.CountLabel : row;
         var tween = row.CreateTween();
         tween.TweenProperty(fading, "modulate:a", 0f, RemoveFadeDuration * scale);

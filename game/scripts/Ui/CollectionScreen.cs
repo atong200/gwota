@@ -1,5 +1,6 @@
 using Godot;
 using Gwota.Core.Cards;
+using Gwota.Core.Common;
 using Gwota.Core.Data;
 using Gwota.Core.DeckBuilding;
 using Gwota.Game.Infrastructure;
@@ -15,6 +16,9 @@ public sealed partial class CollectionScreen : Control
     private const float PaneWidth = 360;
     private const double AddFlightDuration = 0.38;
     private const double PulseDuration = 0.35;
+
+    /// <summary>Size a removed copy shrinks to as it fades into the book when its card is on another page.</summary>
+    private const float OffPageScale = 0.7f;
 
     private readonly GameData _data;
     private readonly DeckStore _store;
@@ -115,11 +119,12 @@ public sealed partial class CollectionScreen : Control
             Browse();
         };
         pane.CardsChanged += _book.RefreshSlots;
+        pane.CardLeaving += row => FlyToBook(pane, row);
         _editing = pane;
         SetPane(pane);
 
         var editor = pane.Editor;
-        _book.Open(CardBook.ForDeck(_data.Cards.Values, deck.Faction), card => new SlotState(editor.Remaining(card), editor.AddRefusal(card) is null));
+        _book.Open(CardBook.ForDeck(_data.Cards.Values, deck.Faction), card => new SlotState(editor.Remaining(card), editor.AddRefusal(card) is null, editor.NextCopy(card)));
         _book.ShowHint("Click a card to add it to the deck.");
     }
 
@@ -194,5 +199,52 @@ public sealed partial class CollectionScreen : Control
                 }
             }));
         }), (uint)ConnectFlags.OneShot);
+    }
+
+    /// <summary>
+    /// The add animation in reverse: the leaving copy grows from its deck line onto its book slot, or fades into the book
+    /// when the card is on another page.
+    /// </summary>
+    private void FlyToBook(DeckEditPane pane, DeckLineRow row)
+    {
+        var scale = DurationScale;
+        var card = row.Line.Card;
+        if (scale <= 0 || pane.Editor.LastCopy(card) is not { } copy)
+        {
+            return;
+        }
+
+        var slot = _book.SlotFor(card.Id);
+        var size = slot?.View.Size ?? CardView.HandSize;
+        var ghost = new CardView(new CardInstance(0, card, Seat.One) { Copy = copy }, size) { ShowsPreview = false, MouseFilter = MouseFilterEnum.Ignore };
+        _effects.AddChild(ghost);
+
+        var start = row.GetGlobalRect();
+        var shrink = Math.Max(0.12f, start.Size.Y / size.Y);
+        ghost.Scale = new Vector2(shrink, shrink);
+        ghost.GlobalPosition = new Vector2(start.Position.X, start.GetCenter().Y - (size.Y * shrink / 2));
+        ghost.Modulate = new Color(1, 1, 1, 0.2f);
+        var endScale = slot is null ? OffPageScale : 1f;
+        var landing = slot is null ? _book.GetGlobalRect().GetCenter() - (size * endScale / 2) : slot.View.GlobalPosition;
+
+        var duration = AddFlightDuration * scale;
+        slot?.Hold();
+        var tween = ghost.CreateTween().SetParallel().SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(ghost, "global_position", landing, duration);
+        tween.TweenProperty(ghost, "scale", new Vector2(endScale, endScale), duration);
+        tween.TweenProperty(ghost, "modulate:a", 1f, duration * (slot is null ? 0.5 : 1));
+        if (slot is null)
+        {
+            tween.TweenProperty(ghost, "modulate:a", 0f, duration * 0.5).SetDelay(duration * 0.5);
+        }
+
+        tween.Chain().TweenCallback(Callable.From(() =>
+        {
+            ghost.QueueFree();
+            if (slot is not null && IsInstanceValid(slot))
+            {
+                _book.Release(slot);
+            }
+        }));
     }
 }

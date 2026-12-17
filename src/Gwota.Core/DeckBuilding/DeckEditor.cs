@@ -2,11 +2,20 @@ using Gwota.Core.Data;
 
 namespace Gwota.Core.DeckBuilding;
 
+/// <summary>The deck list's sections, in display order.</summary>
+public enum DeckGroup
+{
+    Melee,
+    Ranged,
+    Siege,
+    Special,
+}
+
 /// <summary>A card and how many copies of it a deck holds.</summary>
 public sealed record DeckLine(CardDefinition Card, int Count)
 {
-    /// <summary>Where the deck list shows the card: its first row for units, <see cref="BookFilter.Special"/> otherwise.</summary>
-    public BookFilter Group => DeckEditor.GroupOf(Card);
+    /// <summary>Where the deck list shows the card: its first row for units, <see cref="DeckGroup.Special"/> otherwise.</summary>
+    public DeckGroup Group => DeckEditor.GroupOf(Card);
 }
 
 /// <summary>Headline numbers of a deck, shown by the deck builder and the deck list.</summary>
@@ -100,6 +109,27 @@ public sealed class DeckEditor
     public int CountOf(string cardId) => _counts.GetValueOrDefault(cardId);
 
     public int MaxCopies(CardDefinition card) => Rules.MaxCopiesOf(card);
+
+    /// <summary>
+    /// Copy index the next added copy of <paramref name="card"/> gets in a match (copies are numbered from 0 per card),
+    /// capped at the last allowed copy so a full stack keeps showing it.
+    /// </summary>
+    public int NextCopy(CardDefinition card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        return Math.Clamp(CountOf(card.Id), 0, Math.Max(0, MaxCopies(card) - 1));
+    }
+
+    /// <summary>
+    /// Copy index of the copy <see cref="Remove"/> takes out of the deck (the last one added), or null when the deck holds none.
+    /// It is the copy the book shows on top once that copy is back.
+    /// </summary>
+    public int? LastCopy(CardDefinition card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        var count = CountOf(card.Id);
+        return count == 0 ? null : Math.Min(count, MaxCopies(card)) - 1;
+    }
 
     /// <summary>Copies of <paramref name="card"/> that can still be added (the book's "x3" counter).</summary>
     public int Remaining(CardDefinition card) => Math.Max(0, MaxCopies(card) - CountOf(card.Id));
@@ -205,16 +235,16 @@ public sealed class DeckEditor
         return joined.Length == 0 ? null : joined[..Math.Min(joined.Length, MaxNameLength)].TrimEnd();
     }
 
-    public static BookFilter GroupOf(CardDefinition card)
+    public static DeckGroup GroupOf(CardDefinition card)
     {
         ArgumentNullException.ThrowIfNull(card);
         return !card.IsUnit || card.Rows.Count == 0
-            ? BookFilter.Special
+            ? DeckGroup.Special
             : card.Rows[0] switch
             {
-                RowType.Melee => BookFilter.Melee,
-                RowType.Ranged => BookFilter.Ranged,
-                _ => BookFilter.Siege,
+                RowType.Melee => DeckGroup.Melee,
+                RowType.Ranged => DeckGroup.Ranged,
+                _ => DeckGroup.Siege,
             };
     }
 
