@@ -29,7 +29,14 @@ window/stretch/aspect="expand"
 project/assembly_name="Gwota"
 project/solution_directory="../"
 
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=2
