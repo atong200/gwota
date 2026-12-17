@@ -2,6 +2,7 @@ using Godot;
 using Gwota.Core.Data;
 using Gwota.Core.Session;
 using Gwota.Game.Infrastructure;
+using Gwota.Game.Ui;
 
 namespace Gwota.Game;
 
@@ -10,7 +11,7 @@ public static class SmokeTest
 {
     private const int SeedsPerPairing = 3;
 
-    /// <summary>Checks every card back loads and every card image is where its card looks for it, then plays AI-vs-AI matches for every pairing of decks. Returns the process exit code.</summary>
+    /// <summary>Checks every card back loads, every card image is where its card looks for it and every ability glyph fits its backdrop, then plays AI-vs-AI matches for every pairing of decks. Returns the process exit code.</summary>
     public static int Run(GameDataLoadResult load, string version)
     {
         ArgumentNullException.ThrowIfNull(load);
@@ -40,6 +41,13 @@ public static class SmokeTest
                 GD.PrintErr($"Smoke: card art {problem}");
             }
 
+            return 1;
+        }
+
+        var overflowing = Icons.GlyphsOutsideSafeCircle();
+        if (overflowing.Count > 0)
+        {
+            GD.PrintErr($"Smoke: glyphs drawn outside their backdrop: {string.Join(", ", overflowing)}.");
             return 1;
         }
 

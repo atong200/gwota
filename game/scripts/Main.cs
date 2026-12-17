@@ -56,7 +56,6 @@ public partial class Main : Control, INavigator
         _services = new AppServices(load.Data, _settings, DeckStore.Load(load.Data), Version);
 
         _lanOptions = ParseLanOptions(args);
-
         if (args.Contains(DemoArgument))
         {
             StartDemo();
@@ -75,7 +74,11 @@ public partial class Main : Control, INavigator
         }
     }
 
-    public override void _ExitTree() => CardArt.ClearCache();
+    public override void _ExitTree()
+    {
+        CardArt.ClearCache();
+        RoundedMask.ClearCache();
+    }
 
     private static GameDataLoadResult LoadData()
     {

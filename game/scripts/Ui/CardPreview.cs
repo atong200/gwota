@@ -15,6 +15,7 @@ public sealed partial class CardPreview : CanvasLayer
     private static readonly Vector2 CardSize = CardView.OfHeight(282);
     private static readonly Vector2 CursorOffset = new(22, 22);
     private const int TextWidth = 300;
+    private const int KeywordIconSize = 20;
 
     private readonly PanelContainer _panel;
     private readonly StyleBoxFlat _style;
@@ -80,6 +81,8 @@ public sealed partial class CardPreview : CanvasLayer
 
     public bool IsShowing => _panel.Visible;
 
+    public bool IsShowingFor(object source) => IsShowing && _source == source;
+
     public void ShowFor(CardView source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -106,7 +109,7 @@ public sealed partial class CardPreview : CanvasLayer
         }
 
         _separator.Color = new Color(rarity, 0.6f);
-        _rules.Text = RulesBbCode(definition);
+        ShowRules(_rules, definition);
         _flavor.Text = FlavorBbCode(definition);
         _flavor.Visible = _flavor.Text.Length > 0;
         _style.BorderColor = rarity;
@@ -146,13 +149,35 @@ public sealed partial class CardPreview : CanvasLayer
         }
     }
 
-    /// <summary>Rules lines as BBCode, keywords in bold (flavor excluded, see <see cref="FlavorBbCode"/>).</summary>
-    public static string RulesBbCode(CardDefinition definition)
+    /// <summary>
+    /// Fills <paramref name="label"/> with the rules lines: each keyword in heavy bold gold (hero gold on heroes) after the icon
+    /// the card shows for it, so players learn the icons. Flavor is excluded (see <see cref="FlavorBbCode"/>).
+    /// </summary>
+    private static void ShowRules(RichTextLabel label, CardDefinition definition)
     {
-        var lines = CardText.Rules(definition).Where(line => !line.IsFlavor).Select(line =>
-            line.Keyword is null ? Escape(line.Text) : $"[b]{Escape(line.Keyword)}:[/b] {Escape(line.Text)}");
-        return string.Join("\n", lines);
+        var keywordColor = definition.IsHero ? Palette.Hero : Palette.Keyword;
+        label.Clear();
+        var separator = "";
+        foreach (var line in CardText.Rules(definition).Where(line => !line.IsFlavor))
+        {
+            label.AppendText(separator);
+            separator = "\n";
+            if (LineIcon(line, definition) is { } icon)
+            {
+                label.AddImage(icon, KeywordIconSize, KeywordIconSize, keywordColor);
+                label.AppendText(" ");
+            }
+
+            label.AppendText(line.Keyword is null
+                ? Escape(line.Text)
+                : $"[b][color=#{keywordColor.ToHtml(false)}]{Escape(line.Keyword)}:[/color][/b] {Escape(line.Text)}");
+        }
     }
+
+    private static Texture2D? LineIcon(CardTextLine line, CardDefinition definition) =>
+        line.Ability is { } ability ? Icons.ForAbility(CardGlyphs.Of(ability))
+        : line.Effect is not null ? Icons.ForSpecial(definition)
+        : null;
 
     /// <summary>Flavor text in muted italics, shown at the bottom of the preview; empty when the card has none.</summary>
     public static string FlavorBbCode(CardDefinition definition)
@@ -178,7 +203,7 @@ public sealed partial class CardPreview : CanvasLayer
         rules.AddThemeFontSizeOverride("normal_font_size", 18);
         rules.AddThemeFontSizeOverride("bold_font_size", 18);
         rules.AddThemeFontSizeOverride("italics_font_size", 17);
-        rules.AddThemeFontOverride("bold_font", Fonts.Bold);
+        rules.AddThemeFontOverride("bold_font", Fonts.Keyword);
         rules.AddThemeFontOverride("italics_font", Fonts.Italic);
         rules.AddThemeColorOverride("default_color", Palette.Text);
         rules.AddThemeConstantOverride("line_separation", 6);

@@ -18,6 +18,7 @@ public static class Fonts
     private static Font? _display;
     private static Font? _bold;
     private static Font? _italic;
+    private static Font? _keyword;
 
     /// <summary>Regular body font, the theme default.</summary>
     public static Font Body => _body ??= LoadBody("Medium") ?? ThemeDB.FallbackFont;
@@ -27,6 +28,9 @@ public static class Fonts
 
     /// <summary>Bold body font, used for keywords in rich text.</summary>
     public static Font Bold => _bold ??= LoadBody("Bold") ?? new FontVariation { BaseFont = Body, VariationEmbolden = 0.9f };
+
+    /// <summary>The bold body font made heavier, so rule keywords stand out from the medium body text.</summary>
+    public static Font Keyword => _keyword ??= new FontVariation { BaseFont = Bold, VariationEmbolden = 0.6f };
 
     /// <summary>Italic body font, used for flavor text.</summary>
     public static Font Italic => _italic ??= LoadBody("MediumItalic") ?? new FontVariation

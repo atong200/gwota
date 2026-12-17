@@ -29,9 +29,9 @@ public sealed partial class LeaderView : PanelContainer
         SetSelected(false);
         AddThemeStyleboxOverride("panel", _frame);
 
-        AddChild(CardFace.Art(CardArt.ForLeader(leader.Id), leader.Name, Px(28, min: 16)));
+        AddChild(CardFace.Art(CardArt.ForLeader(leader.Id), leader.Name, Px(28, min: 16), Px(6)));
         var overlay = new Control { MouseFilter = MouseFilterEnum.Ignore };
-        overlay.AddChild(CardFace.NameBanner(leader.Name, Px(10, min: 12), Px(2)));
+        overlay.AddChild(CardFace.NameBanner(leader.Name, Px(10, min: 12), Px(2), Px(6)));
         AddChild(overlay);
     }
 

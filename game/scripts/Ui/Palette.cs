@@ -17,6 +17,15 @@ public static class Palette
     public static readonly Color Target = new("4fc3f7");
     public static readonly Color Hero = new("d4af37");
     public static readonly Color Common = new("c3c9d2");
+
+    /// <summary>Light gold of rule keywords on non-hero cards (heroes use <see cref="Hero"/>).</summary>
+    public static readonly Color Keyword = new("ecd590");
+
+    /// <summary>Hero name banner: a dark gold fading to near black, under a <see cref="Hero"/> top line.</summary>
+    public static readonly Color HeroBannerTop = new("4a3810");
+    public static readonly Color HeroBannerBottom = new("1c1406");
+    public static readonly Color HeroName = new("f0d678");
+    public static readonly Color HeroShade = new("785c14");
     public static readonly Color BadgeBackground = new("101216");
     public static readonly Color Gem = new("e0313f");
     public static readonly Color GemSlot = new("08090b");
