@@ -1,6 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <rect x="4" y="4" width="120" height="120" rx="18" fill="#1b1f2a"/>
-  <rect x="30" y="18" width="68" height="92" rx="8" fill="#2f6b3a" stroke="#d9b45a" stroke-width="4"/>
-  <rect x="38" y="26" width="52" height="76" rx="5" fill="#8a1f1f" opacity="0.85"/>
-  <text x="64" y="76" font-family="Georgia, serif" font-size="40" font-weight="bold" fill="#f3e3b5" text-anchor="middle">G</text>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="0.55" stop-color="#e0b450"/><stop offset="1" stop-color="#a8761f"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a1a16"/><stop offset="0.5" stop-color="#2a1a1a"/><stop offset="1" stop-color="#1d4a22"/></linearGradient>
+  </defs>
+  <g transform="rotate(-14 64 70)"><rect x="24" y="14" width="72" height="104" rx="9" fill="#1f5a24" stroke="#a8761f" stroke-width="4"/></g>
+  <g transform="rotate(10 64 70)"><rect x="30" y="12" width="72" height="104" rx="9" fill="#5e1210" stroke="#a8761f" stroke-width="4"/></g>
+  <rect x="26" y="10" width="76" height="108" rx="10" fill="url(#face)" stroke="url(#gold)" stroke-width="6"/>
+  <rect x="34" y="18" width="60" height="92" rx="5" fill="none" stroke="#e0b450" stroke-width="1.5" opacity="0.7"/>
+  <g transform="translate(64 64) scale(0.82) translate(-64 -64)">
+    <path d="M 85.9 40.6 A 31 31 0 1 0 95 64 L 95 64 H 67" fill="none" stroke="#120c06" stroke-width="22"/>
+    <path d="M 85.9 40.6 A 31 31 0 1 0 95 64 L 95 64 H 67" fill="none" stroke="url(#gold)" stroke-width="14"/>
+  </g>
 </svg>
