@@ -82,6 +82,7 @@ public static class StateChecksum
         {
             hash.Add(card.Id);
             hash.Add(card.Definition.Id);
+            hash.Add((int)card.Owner);
         }
     }
 }

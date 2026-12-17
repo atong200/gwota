@@ -29,6 +29,18 @@ public sealed record CardDefinition
     /// <summary>Cards each player draws when a unit with <see cref="UnitAbility.Concord"/> is played; 0 otherwise.</summary>
     public int ConcordDraw { get; init; }
 
+    /// <summary>Highest strength destroyed by <see cref="UnitAbility.ThundergodsWrath"/>; 0 otherwise.</summary>
+    public int WrathThreshold { get; init; }
+
+    /// <summary>Highest strength <see cref="UnitAbility.Cull"/> may destroy; null means no limit (or no cull).</summary>
+    public int? CullLimit { get; init; }
+
+    /// <summary>Id of the card a unit with <see cref="UnitAbility.Summon"/> plays from the deck; null otherwise.</summary>
+    public string? Summons { get; init; }
+
+    /// <summary>Name of the <see cref="Summons"/> card for rules text, set by the loader.</summary>
+    public string? SummonsName { get; init; }
+
     public string? Description { get; init; }
 
     public bool IsUnit => Kind == CardKind.Unit;

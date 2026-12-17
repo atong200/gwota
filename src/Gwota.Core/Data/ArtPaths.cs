@@ -3,7 +3,7 @@ namespace Gwota.Core.Data;
 /// <summary>
 /// Where art lives, relative to the art root and without extension: <c>cards/&lt;faction&gt;/&lt;card id&gt;</c> (the same
 /// faction folders as the card data) and <c>leaders/&lt;leader id&gt;</c>. The extension is one of <see cref="ImageExtensions"/>.
-/// A non-hero card may have up to <see cref="MaxCardVariants"/> images: <c>&lt;id&gt;</c>, then <c>&lt;id&gt;_2</c> and
+/// A card with <see cref="HasVariants"/> may have up to <see cref="MaxCardVariants"/> images: <c>&lt;id&gt;</c>, then <c>&lt;id&gt;_2</c> and
 /// <c>&lt;id&gt;_3</c>; each copy in a match shows one of them (<see cref="PickVariant"/>).
 /// </summary>
 public static class ArtPaths
@@ -28,14 +28,21 @@ public static class ArtPaths
 
     /// <summary>
     /// The image (1-based) shown by copy <paramref name="copy"/> (0-based) when <paramref name="available"/> images
-    /// exist: copies take images in turn and wrap around. Heroes always show the first image.
+    /// exist: copies take images in turn and wrap around. A card without <see cref="HasVariants"/> shows the first image.
     /// </summary>
     public static int PickVariant(CardDefinition card, int copy, int available)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentOutOfRangeException.ThrowIfNegative(copy);
         var images = Math.Clamp(available, 1, MaxCardVariants);
-        return card.IsHero ? 1 : (copy % images) + 1;
+        return HasVariants(card) ? (copy % images) + 1 : 1;
+    }
+
+    /// <summary>Whether several copies of <paramref name="card"/> can be in play: any non-hero, or a hero with <see cref="UnitAbility.Duplicate"/>.</summary>
+    public static bool HasVariants(CardDefinition card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        return !card.IsHero || card.Has(UnitAbility.Duplicate);
     }
 
     public static string Leader(string leaderId) => $"{LeadersFolder}/{leaderId}";
@@ -45,7 +52,7 @@ public static class ArtPaths
     /// <summary>
     /// The card art that would not show: <paramref name="files"/> are paths relative to the cards art folder
     /// (<c>realms/sven.png</c>). Lists images outside their card's faction folder, images named after no card, images
-    /// with an upper-case extension, variants of heroes and variants missing the image before them. Other files
+    /// with an upper-case extension, variants of single-image heroes and variants missing the image before them. Other files
     /// (READMEs, import files) are ignored.
     /// </summary>
     public static IReadOnlyList<string> FindMisplacedCardArt(GameData data, IEnumerable<string> files)
@@ -91,9 +98,9 @@ public static class ArtPaths
             return $"must be in '{CardsFolder}/{expected}/'.";
         }
 
-        if (variant > 1 && card.IsHero)
+        if (variant > 1 && !HasVariants(card))
         {
-            return $"is a second image of the hero '{card.Id}'; heroes have a single image.";
+            return $"is a second image of the hero '{card.Id}'; heroes without 'duplicate' have a single image.";
         }
 
         var previous = variant > 1 ? CardVariant(card, variant - 1)[(CardsFolder.Length + 1)..] : null;

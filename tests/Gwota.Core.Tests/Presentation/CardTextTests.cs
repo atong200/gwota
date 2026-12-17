@@ -18,6 +18,72 @@ public class CardTextTests
     [InlineData(2, "Concord: both players draw 2 cards.")]
     public void Concord_text_shows_the_draw_count(int draw, string expected) =>
         CardText.Rules(TestCards.Concord(draw)).Select(line => line.Plain).ShouldBe([expected]);
+
+    [Fact]
+    public void Summon_text_names_the_summoned_card() =>
+        CardText.Rules(TestCards.Summoner(TestCards.Unit(2) with { Name = "Plague Ward" }, hero: false)).Select(line => line.Plain)
+            .ShouldBe(["Summon: also plays every Plague Ward from your deck."]);
+
+    [Fact]
+    public void Duplicate_text_explains_the_copy() =>
+        CardText.Ability(UnitAbility.Duplicate).ShouldBe("Duplicate: also plays a copy of itself in the same row.");
+
+    [Fact]
+    public void Thundergods_wrath_text_shows_the_threshold() =>
+        CardText.Rules(TestCards.Thundergod(threshold: 2, hero: false)).Select(line => line.Plain)
+            .ShouldBe(["Thundergod's Wrath: destroys every unit with 2 or less strength."]);
+
+    [Fact]
+    public void Thundergods_wrath_keyword_is_its_name() =>
+        CardText.AbilityLine(UnitAbility.ThundergodsWrath).Keyword.ShouldBe("Thundergod's Wrath");
+
+    [Fact]
+    public void Cull_text_shows_the_limit() =>
+        CardText.Rules(TestCards.Culler(limit: 2)).Select(line => line.Plain)
+            .ShouldBe(["Cull: destroys the weakest enemy unit(s) with 2 or less strength."]);
+
+    [Fact]
+    public void Cull_text_without_a_limit_has_no_condition() =>
+        CardText.Rules(TestCards.Culler()).Select(line => line.Plain)
+            .ShouldBe(["Cull: destroys the weakest enemy unit(s)."]);
+
+    [Fact]
+    public void Turncoat_text_says_it_switches_sides() =>
+        CardText.Ability(UnitAbility.Turncoat).ShouldBe(
+            "Turncoat: at the end of the round, switches sides instead of being discarded.");
+
+    [Fact]
+    public void Spell_steal_text_says_it_draws_from_the_opponent() =>
+        CardText.Ability(UnitAbility.SpellSteal).ShouldBe(
+            "Spell Steal: draws a card from the opponent's deck and puts it into your hand.");
+
+    [Fact]
+    public void Ability_lines_name_their_ability_for_the_icon()
+    {
+        foreach (var ability in Enum.GetValues<UnitAbility>())
+        {
+            var line = CardText.AbilityLine(ability);
+            line.Ability.ShouldBe(ability);
+            line.Effect.ShouldBeNull();
+        }
+    }
+
+    [Fact]
+    public void Effect_lines_name_their_effect_for_the_icon()
+    {
+        foreach (var effect in Enum.GetValues<SpecialEffect>())
+        {
+            var line = CardText.EffectLine(effect, [RowType.Melee]);
+            line.Effect.ShouldBe(effect);
+            line.Ability.ShouldBeNull();
+        }
+    }
+
+    [Fact]
+    public void Hero_and_flavor_lines_have_no_icon() =>
+        CardText.Rules(TestCards.Unit(5) with { IsHero = true, Description = "Wait for it." })
+            .ShouldAllBe(line => line.Ability == null && line.Effect == null);
+
     [Fact]
     public void Every_special_effect_has_rules_text()
     {
@@ -70,7 +136,7 @@ public class CardTextTests
         [
             "Sven",
             "Neutral hero - melee - 10",
-            "Hero: immune to weather, horns, scorch and medics. Only one copy per deck.",
+            "Hero: not affected by special cards or abilities.",
             CardText.Ability(UnitAbility.MoraleBoost),
             "God's Strength.",
         ]);
@@ -96,8 +162,8 @@ public class CardTextTests
 
         CardText.Rules(card).ShouldBe(
         [
-            new CardTextLine("immune to weather, horns, scorch and medics. Only one copy per deck.", "Hero"),
-            new CardTextLine("strength multiplied by copies of this card in the row.", "Tight Bond"),
+            new CardTextLine("not affected by special cards or abilities.", "Hero"),
+            new CardTextLine("strength multiplied by copies of this card in the row.", "Tight Bond") { Ability = UnitAbility.TightBond },
             new CardTextLine("God's Strength.", IsFlavor: true),
         ]);
     }

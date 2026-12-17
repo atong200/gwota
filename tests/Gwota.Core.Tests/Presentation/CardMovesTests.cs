@@ -36,6 +36,23 @@ public class CardMovesTests
     }
 
     [Fact]
+    public void A_duplicated_copy_enters_play_from_where_its_original_came_from()
+    {
+        var duplicator = _scenario.AddToHand(Seat.One, TestCards.Duplicator());
+        var engine = _scenario.Build();
+
+        var plan = Apply(engine, e => e.Play(duplicator));
+
+        var copy = engine.State.Player(Seat.One).Row(RowType.Ranged).Cards[1];
+        var row = CardZone.OnRow(Seat.One, RowType.Ranged);
+        plan.Moves.ShouldBe(
+        [
+            new CardMove(duplicator, CardZone.Hand(Seat.One), row, MoveStage.EnterPlay),
+            new CardMove(copy, CardZone.Hand(Seat.One), row, MoveStage.EnterPlay),
+        ]);
+    }
+
+    [Fact]
     public void Playing_a_unit_moves_it_from_hand_to_its_row()
     {
         var unit = _scenario.AddToHand(Seat.One, TestCards.Unit(4, RowType.Ranged));
@@ -59,6 +76,22 @@ public class CardMovesTests
         plan.InStage(MoveStage.ToHand).Select(m => m.Card).ShouldBe([first, second], ignoreOrder: true);
         plan.InStage(MoveStage.ToHand).ShouldAllBe(m => m.From == CardZone.Deck(Seat.One) && m.To == CardZone.Hand(Seat.One));
         plan.Moves[0].Stage.ShouldBe(MoveStage.EnterPlay);
+    }
+
+    [Fact]
+    public void A_stolen_card_flies_from_the_opponent_deck_to_the_thief_hand()
+    {
+        var stealer = _scenario.AddToHand(Seat.One, TestCards.Stealer());
+        var top = _scenario.AddToDeck(Seat.Two, TestCards.Unit(6));
+        var engine = _scenario.Build();
+
+        var plan = Apply(engine, e => e.Play(stealer));
+
+        var stolen = Move(plan, top);
+        stolen.From.ShouldBe(CardZone.Deck(Seat.Two));
+        stolen.To.ShouldBe(CardZone.Hand(Seat.One));
+        stolen.Stage.ShouldBe(MoveStage.ToHand);
+        stolen.Card.Owner.ShouldBe(Seat.One);
     }
 
     [Fact]
@@ -170,6 +203,24 @@ public class CardMovesTests
         plan.IsEmpty.ShouldBeTrue();
         plan.HoldBeforePiles.ShouldBeFalse();
         scenario.One.BoardCards.ShouldBe([kept]);
+    }
+
+    [Fact]
+    public void A_turncoat_crosses_the_board_with_the_round_sweep_after_the_pause()
+    {
+        var scenario = new Scenario();
+        var turncoat = scenario.AddToBoard(Seat.One, RowType.Ranged, TestCards.Turncoat(1, RowType.Ranged));
+        var engine = scenario.Build();
+        engine.Pass(Seat.One);
+
+        var plan = Apply(engine, e => e.Pass(Seat.Two));
+
+        plan.HoldBeforePiles.ShouldBeTrue();
+        plan.InStage(MoveStage.EnterPlay).ShouldBeEmpty();
+        plan.InStage(MoveStage.ToPile).ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            m => m.Card.Id.ShouldBe(turncoat.Id),
+            m => m.From.ShouldBe(CardZone.OnRow(Seat.One, RowType.Ranged)),
+            m => m.To.ShouldBe(CardZone.OnRow(Seat.Two, RowType.Ranged)));
     }
 
     [Fact]

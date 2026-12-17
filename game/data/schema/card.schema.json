@@ -28,7 +28,7 @@
       "description": "Unit abilities.",
       "type": "array",
       "uniqueItems": true,
-      "items": { "enum": ["spy", "medic", "muster", "tight_bond", "morale_boost", "horn", "scorch", "concord"] }
+      "items": { "enum": ["spy", "medic", "muster", "tight_bond", "morale_boost", "horn", "scorch", "concord", "summon", "duplicate", "thundergods_wrath", "cull", "turncoat", "spell_steal"] }
     },
     "effect": {
       "description": "Special card effect.",
@@ -36,6 +36,9 @@
     },
     "musterGroup": { "description": "Cards sharing a muster group are pulled from the deck together.", "type": "string" },
     "concord": { "description": "Cards each player draws when a unit with the concord ability is played.", "type": "integer", "minimum": 1 },
+    "wrath": { "description": "Highest current strength destroyed (both sides, non-heroes) when a unit with the thundergods_wrath ability is played.", "type": "integer", "minimum": 1 },
+    "cull": { "description": "Optional limit for the cull ability: the weakest enemy unit(s) are destroyed only if their current strength is at most this. Leave it out for no limit.", "type": "integer", "minimum": 1 },
+    "summons": { "description": "Id of the non-hero unit a unit with the summon ability plays from the deck (every copy).", "type": "string", "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$" },
     "description": { "description": "Optional flavour or rules text shown on the card.", "type": "string" }
   },
   "allOf": [
@@ -51,7 +54,7 @@
       "if": { "properties": { "kind": { "const": "special" } } },
       "then": {
         "required": ["effect"],
-        "not": { "anyOf": [{ "required": ["abilities"] }, { "required": ["musterGroup"] }, { "required": ["concord"] }, { "required": ["strength"] }] }
+        "not": { "anyOf": [{ "required": ["abilities"] }, { "required": ["musterGroup"] }, { "required": ["concord"] }, { "required": ["wrath"] }, { "required": ["cull"] }, { "required": ["summons"] }, { "required": ["strength"] }] }
       }
     },
     {
@@ -65,6 +68,26 @@
     {
       "if": { "required": ["concord"] },
       "then": { "required": ["abilities"], "properties": { "abilities": { "contains": { "const": "concord" } } } }
+    },
+    {
+      "if": { "properties": { "abilities": { "contains": { "const": "thundergods_wrath" } } }, "required": ["abilities"] },
+      "then": { "required": ["wrath"] }
+    },
+    {
+      "if": { "required": ["wrath"] },
+      "then": { "required": ["abilities"], "properties": { "abilities": { "contains": { "const": "thundergods_wrath" } } } }
+    },
+    {
+      "if": { "required": ["cull"] },
+      "then": { "required": ["abilities"], "properties": { "abilities": { "contains": { "const": "cull" } } } }
+    },
+    {
+      "if": { "properties": { "abilities": { "contains": { "const": "summon" } } }, "required": ["abilities"] },
+      "then": { "required": ["summons"] }
+    },
+    {
+      "if": { "required": ["summons"] },
+      "then": { "required": ["abilities"], "properties": { "abilities": { "contains": { "const": "summon" } } } }
     }
   ]
 }

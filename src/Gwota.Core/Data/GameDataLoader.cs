@@ -44,6 +44,7 @@ public static partial class GameDataLoader
 
         var errors = new List<string>();
         var cards = LoadAll<CardDto, CardDefinition>(source, CardsDirectory, ValidateCard, c => c.Id, errors);
+        LinkSummons(cards, errors);
         var leaders = LoadAll<LeaderDto, LeaderDefinition>(source, LeadersDirectory, ValidateLeader, l => l.Id, errors);
         var decks = LoadAll<DeckDto, DeckDefinition>(source, DecksDirectory, ValidateDeckShape, d => d.Id, errors);
 
@@ -168,6 +169,9 @@ public static partial class GameDataLoader
             Effect = dto.Effect,
             MusterGroup = dto.MusterGroup,
             ConcordDraw = dto.Concord ?? 0,
+            WrathThreshold = dto.Wrath ?? 0,
+            CullLimit = dto.Cull,
+            Summons = dto.Summons,
             Description = dto.Description,
         };
     }
@@ -202,6 +206,57 @@ public static partial class GameDataLoader
         {
             errors.Add("'concord' needs the 'concord' ability.");
         }
+
+        if (abilities.Contains(UnitAbility.ThundergodsWrath) && dto.Wrath is null or < 1)
+        {
+            errors.Add("A unit with the 'thundergods_wrath' ability needs a 'wrath' strength of 1 or more.");
+        }
+        else if (!abilities.Contains(UnitAbility.ThundergodsWrath) && dto.Wrath is not null)
+        {
+            errors.Add("'wrath' needs the 'thundergods_wrath' ability.");
+        }
+
+        if (dto.Cull is not null && !abilities.Contains(UnitAbility.Cull))
+        {
+            errors.Add("'cull' needs the 'cull' ability.");
+        }
+        else if (dto.Cull is < 1)
+        {
+            errors.Add("A 'cull' limit must be 1 or more (leave it out for no limit).");
+        }
+
+        if (abilities.Contains(UnitAbility.Summon) && string.IsNullOrWhiteSpace(dto.Summons))
+        {
+            errors.Add("A unit with the 'summon' ability needs the id of the summoned card in 'summons'.");
+        }
+        else if (!abilities.Contains(UnitAbility.Summon) && dto.Summons is not null)
+        {
+            errors.Add("'summons' needs the 'summon' ability.");
+        }
+        else if (dto.Summons is not null && dto.Summons == dto.Id)
+        {
+            errors.Add("A unit cannot summon itself.");
+        }
+    }
+
+    /// <summary>
+    /// Checks every <see cref="CardDefinition.Summons"/> names a non-hero unit (once all cards are loaded) and fills
+    /// <see cref="CardDefinition.SummonsName"/>; a card summoning an unknown card is dropped.
+    /// </summary>
+    private static void LinkSummons(Dictionary<string, CardDefinition> cards, List<string> errors)
+    {
+        foreach (var card in cards.Values.Where(c => c.Summons is not null).ToList())
+        {
+            if (cards.TryGetValue(card.Summons!, out var target) && target.IsNonHeroUnit)
+            {
+                cards[card.Id] = card with { SummonsName = target.Name };
+            }
+            else
+            {
+                errors.Add($"Card '{card.Id}': 'summons' must be the id of a non-hero unit, not '{card.Summons}'.");
+                cards.Remove(card.Id);
+            }
+        }
     }
 
     private static void ValidateSpecial(CardDto dto, List<RowType> rows, List<UnitAbility> abilities, List<string> errors)
@@ -234,6 +289,21 @@ public static partial class GameDataLoader
         if (dto.Concord is not null)
         {
             errors.Add("A special card cannot have a 'concord' draw count.");
+        }
+
+        if (dto.Wrath is not null)
+        {
+            errors.Add("A special card cannot have a 'wrath' strength.");
+        }
+
+        if (dto.Cull is not null)
+        {
+            errors.Add("A special card cannot have a 'cull' limit.");
+        }
+
+        if (dto.Summons is not null)
+        {
+            errors.Add("A special card cannot have 'summons'.");
         }
 
         switch (dto.Effect)

@@ -51,6 +51,27 @@ public enum UnitAbility
 
     /// <summary>Both players draw <see cref="CardDefinition.ConcordDraw"/> cards, its player first.</summary>
     Concord,
+
+    /// <summary>Plays every <see cref="CardDefinition.Summons"/> card from the deck onto the board.</summary>
+    Summon,
+
+    /// <summary>Puts a copy of itself in the same row; the copy does not trigger its abilities.</summary>
+    Duplicate,
+
+    /// <summary>Destroys every non-hero unit on both sides whose strength is at most <see cref="CardDefinition.WrathThreshold"/>.</summary>
+    ThundergodsWrath,
+
+    /// <summary>
+    /// Destroys every non-hero enemy unit tied for the weakest strength, if that strength is at most
+    /// <see cref="CardDefinition.CullLimit"/> (no limit when null).
+    /// </summary>
+    Cull,
+
+    /// <summary>At round end the unit switches sides (and owner) instead of being discarded; no ability triggers again.</summary>
+    Turncoat,
+
+    /// <summary>Takes the top card of the opponent's deck into its player's hand; the card changes owner for the match.</summary>
+    SpellSteal,
 }
 
 /// <summary>Effects carried by special cards.</summary>

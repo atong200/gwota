@@ -50,6 +50,69 @@ public class GameDataLoaderTests
         result.Data.Cards["courier"].ConcordDraw.ShouldBe(2);
         result.Data.Cards["ghoul"].ConcordDraw.ShouldBe(0);
     }
+
+    [Fact]
+    public void Loads_the_wrath_threshold()
+    {
+        var source = ValidSource().Add(
+            "cards/neutral/zeus.json",
+            """{ "id": "zeus", "name": "Zeus", "faction": "neutral", "kind": "unit", "rows": ["ranged"], "strength": 3, "hero": true, "abilities": ["thundergods_wrath"], "wrath": 2 }""");
+
+        var result = GameDataLoader.TryLoad(source, new DeckRules { MinUnits = 3 });
+
+        result.Errors.ShouldBeEmpty();
+        result.Data.Cards["zeus"].WrathThreshold.ShouldBe(2);
+        result.Data.Cards["ghoul"].WrathThreshold.ShouldBe(0);
+    }
+
+    [Fact]
+    public void Loads_the_optional_cull_limit()
+    {
+        var source = ValidSource()
+            .Add("cards/neutral/duelist.json", """{ "id": "duelist", "name": "Duelist", "faction": "neutral", "kind": "unit", "rows": ["melee"], "strength": 3, "abilities": ["cull"], "cull": 2 }""")
+            .Add("cards/neutral/reaper.json", """{ "id": "reaper", "name": "Reaper", "faction": "neutral", "kind": "unit", "rows": ["melee"], "strength": 3, "abilities": ["cull"] }""")
+            .Add("cards/neutral/kobold.json", """{ "id": "kobold", "name": "Kobold", "faction": "neutral", "kind": "unit", "rows": ["melee"], "strength": 1, "abilities": ["turncoat"] }""");
+
+        var result = GameDataLoader.TryLoad(source, new DeckRules { MinUnits = 3 });
+
+        result.Errors.ShouldBeEmpty();
+        result.Data.Cards["duelist"].CullLimit.ShouldBe(2);
+        result.Data.Cards["reaper"].CullLimit.ShouldBeNull();
+        result.Data.Cards["kobold"].Abilities.ShouldBe([UnitAbility.Turncoat]);
+    }
+
+    [Fact]
+    public void Links_a_summoner_to_the_name_of_its_summoned_card()
+    {
+        var source = ValidSource().Add(
+            "cards/abyss/necro.json",
+            """{ "id": "necro", "name": "Necro", "faction": "abyss", "kind": "unit", "rows": ["ranged"], "strength": 4, "hero": true, "abilities": ["summon"], "summons": "ghoul" }""");
+
+        var result = GameDataLoader.TryLoad(source, new DeckRules { MinUnits = 3 });
+
+        result.Errors.ShouldBeEmpty();
+        result.Data.Cards["necro"].Summons.ShouldBe("ghoul");
+        result.Data.Cards["necro"].SummonsName.ShouldBe("Ghoul");
+        result.Data.Cards["ghoul"].Summons.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("frost")]
+    [InlineData("boss")]
+    public void Rejects_a_summon_of_anything_but_a_known_non_hero_unit(string target)
+    {
+        var source = ValidSource()
+            .Add("cards/abyss/boss.json", """{ "id": "boss", "name": "Boss", "faction": "abyss", "kind": "unit", "rows": ["melee"], "strength": 9, "hero": true }""")
+            .Add(
+                "cards/abyss/necro.json",
+                $$"""{ "id": "necro", "name": "Necro", "faction": "abyss", "kind": "unit", "rows": ["ranged"], "strength": 4, "abilities": ["summon"], "summons": "{{target}}" }""");
+
+        var result = GameDataLoader.TryLoad(source, new DeckRules { MinUnits = 3 });
+
+        result.Errors.ShouldBe([$"Card 'necro': 'summons' must be the id of a non-hero unit, not '{target}'."]);
+        result.Data.Cards.ShouldNotContainKey("necro");
+    }
     [Fact]
     public void Accepts_backslash_separated_paths_from_the_source()
     {
@@ -121,6 +184,13 @@ public class GameDataLoaderTests
     [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "unit", "rows": ["melee"], "strength": 3, "abilities": ["concord"], "concord": 0 }""", "'concord' draw count")]
     [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "unit", "rows": ["melee"], "strength": 3, "concord": 2 }""", "needs the 'concord' ability")]
     [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "special", "effect": "scorch", "concord": 2 }""", "cannot have a 'concord'")]
+    [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "unit", "rows": ["melee"], "strength": 3, "abilities": ["thundergods_wrath"] }""", "'wrath' strength")]
+    [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "unit", "rows": ["melee"], "strength": 3, "abilities": ["thundergods_wrath"], "wrath": 0 }""", "'wrath' strength")]
+    [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "unit", "rows": ["melee"], "strength": 3, "wrath": 2 }""", "needs the 'thundergods_wrath' ability")]
+    [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "special", "effect": "scorch", "wrath": 2 }""", "cannot have a 'wrath'")]
+    [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "unit", "rows": ["melee"], "strength": 3, "cull": 2 }""", "needs the 'cull' ability")]
+    [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "unit", "rows": ["melee"], "strength": 3, "abilities": ["cull"], "cull": 0 }""", "'cull' limit must be 1 or more")]
+    [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "special", "effect": "scorch", "cull": 2 }""", "cannot have a 'cull'")]
     [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "unit", "rows": ["melee"], "strength": 3, "abilities": ["spy", "spy"] }""", "'abilities' contains duplicates")]
     [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "special" }""", "needs an 'effect'")]
     [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "special", "effect": "scorch", "strength": 3 }""", "cannot have a 'strength'")]
@@ -129,6 +199,10 @@ public class GameDataLoaderTests
     [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "special", "effect": "scorch", "musterGroup": "x" }""", "musterGroup")]
     [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "special", "effect": "weather" }""", "affected rows")]
     [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "special", "effect": "decoy", "rows": ["melee"] }""", "cannot have 'rows'")]
+    [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "unit", "rows": ["melee"], "strength": 3, "abilities": ["summon"] }""", "'summons'")]
+    [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "unit", "rows": ["melee"], "strength": 3, "summons": "b" }""", "needs the 'summon' ability")]
+    [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "unit", "rows": ["melee"], "strength": 3, "abilities": ["summon"], "summons": "a" }""", "cannot summon itself")]
+    [InlineData("cards/abyss/a.json", """{ "id": "a", "name": "A", "faction": "abyss", "kind": "special", "effect": "scorch", "summons": "b" }""", "cannot have 'summons'")]
     public void Rejects_invalid_cards(string path, string json, string expected) =>
         Errors(path, json).ShouldContain(e => e.StartsWith(path + ": ", StringComparison.Ordinal) && e.Contains(expected));
 

@@ -32,6 +32,12 @@ internal sealed class CardDto
 
     public int? Concord { get; set; }
 
+    public int? Wrath { get; set; }
+
+    public int? Cull { get; set; }
+
+    public string? Summons { get; set; }
+
     public string? Description { get; set; }
 }
 

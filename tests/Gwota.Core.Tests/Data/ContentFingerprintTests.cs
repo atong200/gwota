@@ -44,6 +44,27 @@ public class ContentFingerprintTests
 
         ContentFingerprint.Compute(new GameData(cards, Shipped.Leaders, Shipped.Decks)).ShouldNotBe(ContentFingerprint.Compute(Shipped));
     }
+
+    [Fact]
+    public void A_wrath_change_changes_the_fingerprint()
+    {
+        var cards = Shipped.Cards.ToDictionary();
+        var zeus = cards["zeus"];
+        cards["zeus"] = zeus with { WrathThreshold = zeus.WrathThreshold + 1 };
+
+        ContentFingerprint.Compute(new GameData(cards, Shipped.Leaders, Shipped.Decks)).ShouldNotBe(ContentFingerprint.Compute(Shipped));
+    }
+
+    [Fact]
+    public void A_cull_change_changes_the_fingerprint()
+    {
+        var cards = Shipped.Cards.ToDictionary();
+        var duelist = cards["satyr_duelist"];
+        cards["satyr_duelist"] = duelist with { CullLimit = duelist.CullLimit + 1 };
+
+        ContentFingerprint.Compute(new GameData(cards, Shipped.Leaders, Shipped.Decks)).ShouldNotBe(ContentFingerprint.Compute(Shipped));
+    }
+
     [Fact]
     public void Flavor_text_does_not_change_the_fingerprint()
     {

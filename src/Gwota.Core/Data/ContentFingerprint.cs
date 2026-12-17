@@ -18,6 +18,9 @@ public static class ContentFingerprint
             hash.Add(card.Effect is { } effect ? (int)effect : -1);
             hash.Add(card.MusterGroup);
             hash.Add(card.ConcordDraw);
+            hash.Add(card.WrathThreshold);
+            hash.Add(card.CullLimit ?? -1);
+            hash.Add(card.Summons);
             hash.Add(card.Rows.Count);
             foreach (var row in card.Rows)
             {

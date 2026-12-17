@@ -66,9 +66,12 @@ internal sealed class AbyssPerk : IFactionPerk
 
     public string Description => "One random unit stays on the board after each round.";
 
+    /// <summary>Turncoats never stay: they switch sides at round end anyway.</summary>
     public IReadOnlyList<CardInstance> SelectUnitsToKeep(MatchContext context, Seat seat)
     {
-        var units = context.Player(seat).Rows.SelectMany(r => r.Cards).Where(c => c.Definition.IsUnit).ToList();
+        var units = context.Player(seat).Rows.SelectMany(r => r.Cards)
+            .Where(c => c.Definition.IsUnit && !c.Definition.Has(UnitAbility.Turncoat))
+            .ToList();
         if (units.Count == 0)
         {
             return [];

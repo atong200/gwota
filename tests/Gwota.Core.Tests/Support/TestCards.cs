@@ -45,6 +45,24 @@ internal static class TestCards
     public static CardDefinition Muster(int strength, string group, RowType row = RowType.Melee, string? id = null) =>
         Unit(strength, row, id ?? $"{group}_{row.ToString().ToLowerInvariant()}", musterGroup: group, abilities: UnitAbility.Muster);
 
+    public static CardDefinition Summoner(CardDefinition summoned, int strength = 4, RowType row = RowType.Ranged, bool hero = true) =>
+        Unit(strength, row, "summoner", hero: hero, abilities: UnitAbility.Summon) with { Summons = summoned.Id, SummonsName = summoned.Name };
+
+    public static CardDefinition Duplicator(int strength = 4, RowType row = RowType.Ranged, bool hero = true) =>
+        Unit(strength, row, "duplicator", hero: hero, abilities: UnitAbility.Duplicate);
+
+    public static CardDefinition Thundergod(int threshold = 2, int strength = 3, RowType row = RowType.Ranged, bool hero = true) =>
+        Unit(strength, row, "thundergod", hero: hero, abilities: UnitAbility.ThundergodsWrath) with { WrathThreshold = threshold };
+
+    public static CardDefinition Culler(int? limit = null, int strength = 3, RowType row = RowType.Melee) =>
+        Unit(strength, row, "culler", abilities: UnitAbility.Cull) with { CullLimit = limit };
+
+    public static CardDefinition Turncoat(int strength = 1, RowType row = RowType.Melee, string id = "turncoat", params UnitAbility[] extra) =>
+        Unit(strength, row, id, abilities: [UnitAbility.Turncoat, .. extra]);
+
+    public static CardDefinition Stealer(int strength = 3, RowType row = RowType.Ranged, bool hero = true) =>
+        Unit(strength, row, "stealer", hero: hero, abilities: UnitAbility.SpellSteal);
+
     public static CardDefinition Special(SpecialEffect effect, string? id = null, params RowType[] rows) =>
         new()
         {

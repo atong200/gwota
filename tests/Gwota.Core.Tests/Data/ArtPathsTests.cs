@@ -13,6 +13,7 @@ public class ArtPathsTests
             TestCards.Unit(6, id: "axe", faction: Faction.Horde),
             TestCards.Special(SpecialEffect.Weather, "eclipse"),
             TestCards.Hero(10, id: "roshan"),
+            TestCards.Duplicator() with { Id = "zet", Name = "Zet" },
             TestCards.Unit(2, id: "creep_2"),
         }.ToDictionary(c => c.Id),
         new Dictionary<string, LeaderDefinition>(),
@@ -91,6 +92,21 @@ public class ArtPathsTests
         Enumerable.Range(0, 3).Select(copy => ArtPaths.PickVariant(Data.Cards["roshan"], copy, 3)).ShouldBe([1, 1, 1]);
 
     [Fact]
+    public void A_duplicating_hero_copy_shows_the_second_image() =>
+        Enumerable.Range(0, 2).Select(copy => ArtPaths.PickVariant(Data.Cards["zet"], copy, 2)).ShouldBe([1, 2]);
+
+    [Fact]
+    public void A_duplicating_hero_may_have_a_second_image() =>
+        ArtPaths.FindMisplacedCardArt(Data, ["neutral/zet.png", "neutral/zet_2.png"]).ShouldBeEmpty();
+
+    [Theory]
+    [InlineData("sven", true)]
+    [InlineData("roshan", false)]
+    [InlineData("zet", true)]
+    public void Only_cards_that_can_be_in_play_more_than_once_have_variants(string id, bool expected) =>
+        ArtPaths.HasVariants(Data.Cards[id]).ShouldBe(expected);
+
+    [Fact]
     public void Variants_in_sequence_are_fine() =>
         ArtPaths.FindMisplacedCardArt(Data, ["realms/sven.png", "realms/sven_2.webp", "realms/sven_3.png", "abyss/doom.png", "abyss/doom_2.png"])
             .ShouldBeEmpty();
@@ -98,7 +114,7 @@ public class ArtPathsTests
     [Theory]
     [InlineData(new[] { "realms/sven_2.png" }, "'cards/realms/sven_2.png' needs 'cards/realms/sven' first.")]
     [InlineData(new[] { "realms/sven.png", "realms/sven_3.png" }, "'cards/realms/sven_3.png' needs 'cards/realms/sven_2' first.")]
-    [InlineData(new[] { "neutral/roshan.png", "neutral/roshan_2.png" }, "'cards/neutral/roshan_2.png' is a second image of the hero 'roshan'; heroes have a single image.")]
+    [InlineData(new[] { "neutral/roshan.png", "neutral/roshan_2.png" }, "'cards/neutral/roshan_2.png' is a second image of the hero 'roshan'; heroes without 'duplicate' have a single image.")]
     [InlineData(new[] { "horde/sven_2.png" }, "'cards/horde/sven_2.png' must be in 'cards/realms/'.")]
     [InlineData(new[] { "realms/sven_4.png" }, "'cards/realms/sven_4.png' is named after no card id.")]
     [InlineData(new[] { "realms/sven_02.png" }, "'cards/realms/sven_02.png' is named after no card id.")]

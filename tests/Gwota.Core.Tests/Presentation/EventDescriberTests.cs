@@ -25,6 +25,23 @@ public class EventDescriberTests
             .ShouldBe("Player One plays Sven on the melee row.");
 
     [Fact]
+    public void Summons_name_the_summoner_and_its_cards() =>
+        Describe(new CardsSummoned(Seat.One, Card("Venomancer"), [Card("Plague Ward"), Card("Plague Ward")]))
+            .ShouldBe("Venomancer summons Plague Ward, Plague Ward.");
+
+    [Fact]
+    public void Duplicates_name_the_card_that_splits() =>
+        Describe(new CardDuplicated(Seat.One, Card("Arc Warden"), Card("Arc Warden"))).ShouldBe("Arc Warden splits into two.");
+
+    [Fact]
+    public void Turncoats_name_the_side_they_now_fight_for()
+    {
+        var spy = new CardInstance(98, TestCards.Turncoat(extra: UnitAbility.Spy) with { Name = "Riki" }, Seat.Two);
+        Describe(new UnitsSwitchedSides([Card("Kobold", Seat.Two), spy]))
+            .ShouldBe("Switching sides: Kobold joins Player Two, Riki joins Player One.");
+    }
+
+    [Fact]
     public void Spies_mention_the_side_they_land_on() =>
         Describe(new CardPlayed(Seat.Two, Card("Riki", Seat.Two), Seat.One, RowType.Melee))
             .ShouldBe("Player Two sends Riki to Player One's melee row.");
@@ -44,6 +61,17 @@ public class EventDescriberTests
             .ShouldBe("Player One draws 1 card (Lina).");
         EventDescriber.Describe(new CardsDrawn(Seat.Two, [drawnByTwo.Id, drawnByTwo.Id]), scenario.State, Seat.One)
             .ShouldBe("Player Two draws 2 cards.");
+    }
+
+    [Fact]
+    public void Steals_name_the_card_only_for_the_thief()
+    {
+        var scenario = new Scenario();
+        var stolen = scenario.AddToHand(Seat.One, TestCards.Unit(6) with { Name = "Sven" });
+        var steal = new CardStolen(Seat.One, Card("Rubick"), stolen.Id);
+
+        EventDescriber.Describe(steal, scenario.State, Seat.One).ShouldBe("Rubick steals Sven from Player Two's deck.");
+        EventDescriber.Describe(steal, scenario.State, Seat.Two).ShouldBe("Rubick steals a card from Player Two's deck.");
     }
 
     [Fact]

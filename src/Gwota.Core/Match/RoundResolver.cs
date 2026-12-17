@@ -30,6 +30,11 @@ internal static class RoundResolver
 
         var matchOver = state.Players.Any(p => p.Gems <= 0);
         HashSet<int> kept = matchOver ? [] : SelectUnitsToKeep(context);
+        if (!matchOver)
+        {
+            kept.UnionWith(SwitchTurncoats(context, kept));
+        }
+
         ClearBoard(context, kept);
 
         if (matchOver)
@@ -71,6 +76,36 @@ internal static class RoundResolver
         }
 
         return kept;
+    }
+
+    /// <summary>
+    /// Moves every turncoat to the same row on the other side and hands it to the other player. Only the unit moves:
+    /// no ability triggers. Returns the moved ids so the sweep leaves them on the board.
+    /// </summary>
+    private static List<int> SwitchTurncoats(MatchContext context, HashSet<int> kept)
+    {
+        var turncoats = context.State.Players
+            .SelectMany(player => player.Rows.SelectMany(row => row.Cards
+                .Where(card => card.Definition.Has(UnitAbility.Turncoat) && !kept.Contains(card.Id))
+                .Select(card => (Side: player.Seat, Row: row, Card: card))))
+            .ToList();
+
+        if (turncoats.Count == 0)
+        {
+            return [];
+        }
+
+        var switched = new List<CardInstance>();
+        foreach (var (side, row, card) in turncoats)
+        {
+            row.CardList.Remove(card);
+            var defector = card with { Owner = card.Owner.Opponent() };
+            context.Player(side.Opponent()).Row(row.Type).CardList.Add(defector);
+            switched.Add(defector);
+        }
+
+        context.Emit(new UnitsSwitchedSides(switched));
+        return [.. switched.Select(c => c.Id)];
     }
 
     private static void ClearBoard(MatchContext context, HashSet<int> keptIds)

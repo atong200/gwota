@@ -25,8 +25,12 @@ public static class EventDescriber
             RoundStarted e => $"Round {e.Round} begins. {Name(e.Starter)} starts.",
             CardPlayed e => DescribePlay(e, Name),
             CardsMustered e => $"{Name(e.Player)} musters {Names(e.Cards)}.",
+            CardsSummoned e => $"{e.Summoner.Definition.Name} summons {Names(e.Cards)}.",
+            CardDuplicated e => $"{e.Original.Definition.Name} splits into two.",
+            CardStolen e => $"{e.Thief.Definition.Name} steals {StolenName(e, state, viewer)} from {Name(e.Player.Opponent())}'s deck.",
             CardRevived e => $"{Name(e.Player)} revives {e.Card.Definition.Name}.",
             CardsDestroyed e => $"Destroyed: {Names(e.Cards)}.",
+            UnitsSwitchedSides e => $"Switching sides: {string.Join(", ", e.Cards.Select(c => $"{c.Definition.Name} joins {Name(c.Definition.PlacementSide(c.Owner))}"))}.",
             CardReturnedToHand e => $"{Name(e.Player)} takes {e.Card.Definition.Name} back to hand.",
             WeatherCleared => "The skies clear.",
             LeaderUsed e => $"{Name(e.Player)} uses leader {e.Leader.Name}.",
@@ -78,6 +82,10 @@ public static class EventDescriber
         var drawn = CardNames(e.DrawnCardIds, state);
         return returned.Length == 0 || drawn.Length == 0 ? string.Empty : $"{returned} ->{drawn}";
     }
+
+    /// <summary>Only the thief learns which card was stolen.</summary>
+    private static string StolenName(CardStolen e, MatchState state, Seat viewer) =>
+        e.Player == viewer && state.FindCard(e.CardId) is { } card ? card.Definition.Name : "a card";
 
     private static string CardNames(IEnumerable<int> ids, MatchState state)
     {

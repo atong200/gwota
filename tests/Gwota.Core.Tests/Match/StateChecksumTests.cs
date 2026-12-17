@@ -54,4 +54,17 @@ public class StateChecksumTests
 
         session.Checksum().ShouldNotBe(before);
     }
+
+    [Fact]
+    public void Card_owner_is_part_of_the_checksum()
+    {
+        StateChecksum.Compute(WithBoardCardOwnedBy(Seat.One)).ShouldNotBe(StateChecksum.Compute(WithBoardCardOwnedBy(Seat.Two)));
+
+        static MatchState WithBoardCardOwnedBy(Seat owner)
+        {
+            var scenario = new Scenario();
+            scenario.AddToBoard(Seat.Two, RowType.Melee, TestCards.Unit(3), owner);
+            return scenario.State;
+        }
+    }
 }

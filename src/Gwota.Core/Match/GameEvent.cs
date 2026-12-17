@@ -22,9 +22,21 @@ public sealed record CardPlayed(Seat Player, CardInstance Card, Seat Side, RowTy
 
 public sealed record CardsMustered(Seat Player, IReadOnlyList<CardInstance> Cards) : GameEvent;
 
+/// <summary><paramref name="Summoner"/> pulled <paramref name="Cards"/> from its player's deck onto the board.</summary>
+public sealed record CardsSummoned(Seat Player, CardInstance Summoner, IReadOnlyList<CardInstance> Cards) : GameEvent;
+
+/// <summary>A new card, <paramref name="Copy"/>, entered play next to <paramref name="Original"/>.</summary>
+public sealed record CardDuplicated(Seat Player, CardInstance Original, CardInstance Copy) : GameEvent;
+
+/// <summary><paramref name="Thief"/> took card <paramref name="CardId"/> from the top of the opponent's deck into <paramref name="Player"/>'s hand.</summary>
+public sealed record CardStolen(Seat Player, CardInstance Thief, int CardId) : GameEvent;
+
 public sealed record CardRevived(Seat Player, CardInstance Card) : GameEvent;
 
 public sealed record CardsDestroyed(IReadOnlyList<CardInstance> Cards) : GameEvent;
+
+/// <summary>Turncoats moved to the other side at round end; <paramref name="Cards"/> carry their new owner.</summary>
+public sealed record UnitsSwitchedSides(IReadOnlyList<CardInstance> Cards) : GameEvent;
 
 public sealed record CardReturnedToHand(Seat Player, CardInstance Card) : GameEvent;
 

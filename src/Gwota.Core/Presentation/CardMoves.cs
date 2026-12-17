@@ -145,6 +145,7 @@ public static class CardMoves
         ArgumentNullException.ThrowIfNull(after);
         ArgumentNullException.ThrowIfNull(events);
 
+        var roundEnded = events.Any(e => e is RoundEnded);
         var moves = new List<CardMove>();
         foreach (var (id, now) in after.OrderBy(pair => pair.Key))
         {
@@ -161,11 +162,23 @@ public static class CardMoves
                 continue;
             }
 
-            moves.Add(new CardMove(now.Card, was.Zone, now.Zone, StageOf(now.Zone)));
+            // A turncoat crossing the board at round end moves with the sweep, after the pause.
+            var stage = roundEnded && was.Zone.IsOnBoard && now.Zone.IsOnBoard ? MoveStage.ToPile : StageOf(now.Zone);
+            moves.Add(new CardMove(now.Card, was.Zone, now.Zone, stage));
+        }
+
+        // A card created by Duplicate has no "before": it enters play from where its original came from.
+        foreach (var duplicated in events.OfType<CardDuplicated>())
+        {
+            if (!before.ContainsKey(duplicated.Copy.Id)
+                && after.TryGetValue(duplicated.Copy.Id, out var now)
+                && before.TryGetValue(duplicated.Original.Id, out var source))
+            {
+                moves.Add(new CardMove(now.Card, source.Zone, now.Zone, StageOf(now.Zone)));
+            }
         }
 
         var ordered = moves.OrderBy(m => m.Stage).ToList();
-        var roundEnded = events.Any(e => e is RoundEnded);
         return ordered.Count == 0 ? MovePlan.Empty : new MovePlan(ordered, roundEnded && ordered.Any(m => m.Stage == MoveStage.ToPile));
     }
 

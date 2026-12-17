@@ -47,6 +47,26 @@ internal sealed class MatchContext(MatchState state, MatchRules rules, IRandom r
         return drawn;
     }
 
+    /// <summary>
+    /// Moves the top card of the opponent's deck into <paramref name="player"/>'s hand, where it becomes theirs.
+    /// Does nothing when that deck is empty or the hand is full.
+    /// </summary>
+    public CardInstance? StealTopCard(Seat player, CardInstance thief)
+    {
+        var victim = Player(player.Opponent());
+        var hand = Player(player);
+        if (victim.DeckList.Count == 0 || hand.IsHandFull)
+        {
+            return null;
+        }
+
+        var stolen = victim.DeckList[0] with { Owner = player };
+        victim.DeckList.RemoveAt(0);
+        hand.HandList.Add(stolen);
+        Emit(new CardStolen(player, thief, stolen.Id));
+        return stolen;
+    }
+
     /// <summary>Puts a unit into play on its placement side and triggers its on-play abilities.</summary>
     public void PlayUnit(Seat player, CardInstance card, RowType row)
     {
@@ -175,6 +195,41 @@ internal sealed class MatchContext(MatchState state, MatchRules rules, IRandom r
         }
 
         ScorchStrongest(row.Cards.Select(card => (row, card)));
+    }
+
+    /// <summary>Destroys every non-hero unit on both sides whose current strength is at most <paramref name="threshold"/>.</summary>
+    public void DestroyWeakUnits(int threshold)
+    {
+        var doomed = UnitsOnBoard(Seat.One).Concat(UnitsOnBoard(Seat.Two))
+            .Where(c => c.Card.Definition.IsNonHeroUnit && StrengthCalculator.Calculate(State, c.Row, c.Card) <= threshold)
+            .Select(c => c.Card)
+            .ToList();
+        Destroy(doomed);
+    }
+
+    /// <summary>
+    /// Destroys every non-hero unit on <paramref name="side"/> tied for the weakest current strength, if that strength
+    /// is at most <paramref name="limit"/> (null: no limit).
+    /// </summary>
+    public void CullWeakest(Seat side, int? limit)
+    {
+        var scored = UnitsOnBoard(side)
+            .Where(c => c.Card.Definition.IsNonHeroUnit)
+            .Select(c => (c.Card, Strength: StrengthCalculator.Calculate(State, c.Row, c.Card)))
+            .ToList();
+
+        if (scored.Count == 0)
+        {
+            return;
+        }
+
+        var min = scored.Min(c => c.Strength);
+        if (min > limit)
+        {
+            return;
+        }
+
+        Destroy(scored.Where(c => c.Strength == min).Select(c => c.Card).ToList());
     }
 
     public void RequestChoice(Seat seat, ChoiceKind kind, IReadOnlyList<int> options)
